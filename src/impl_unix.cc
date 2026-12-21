@@ -9,14 +9,23 @@
 #include <unistd.h>
 
 namespace {
-static struct termios term;
+constexpr int default_lines = 24;
+constexpr int default_cols = 80;
+static struct termios original_term;
+static struct termios raw_term;
+
 void terminal_init() {
-  tcgetattr(STDIN_FILENO, &term);
-  term.c_lflag &= ~(ICANON | ECHO);
-  tcsetattr(STDIN_FILENO, TCSANOW, &term);
+  if (tcgetattr(STDIN_FILENO, &original_term) == -1)
+    return;
+  raw_term = original_term;
+  raw_term.c_iflag &= ~(IXON | ICRNL);
+  raw_term.c_lflag &= ~(ICANON | ECHO | IEXTEN);
+  raw_term.c_cc[VMIN] = 1;
+  raw_term.c_cc[VTIME] = 0;
+  tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw_term);
 }
 
-void terminal_shutdown() { tcsetattr(STDIN_FILENO, TCSANOW, &term); }
+void terminal_shutdown() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &original_term); }
 
 static int read_byte() {
   unsigned char ch;
@@ -90,7 +99,9 @@ void xcurses::internal::UnixBackend::move(int y, int x) {
 }
 
 void xcurses::internal::UnixBackend::addstr(const char *str) {
-  printf("%s", str);
+  if (str) {
+    fputs(str, stdout);
+  }
 }
 
 void xcurses::internal::UnixBackend::clrtoeol() { printf("\033[K"); }
@@ -136,7 +147,7 @@ void xcurses::internal::UnixBackend::attroff(int attrs) {
     printf("\033[27m");
   }
   if (attrs & A_BLINK) {
-    printf("\033[5m");
+    printf("\033[25m");
   }
   if (attrs & A_DIM) {
     printf("\033[2m");
@@ -156,14 +167,14 @@ void xcurses::internal::UnixBackend::attroff(int attrs) {
 }
 
 int xcurses::internal::UnixBackend::GetLines() const {
-  struct winsize w;
+  struct winsize w{};
   ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-  return w.ws_row;
+  return w.ws_row > 0 ? w.ws_row : default_lines;
 }
 
 int xcurses::internal::UnixBackend::GetCols() const {
-  struct winsize w;
+  struct winsize w{};
   ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-  return w.ws_col;
+  return w.ws_col > 0 ? w.ws_col : default_cols;
 }
 #endif
