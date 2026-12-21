@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.10)
 project(xcurses VERSION 1.0.0 LANGUAGES CXX)
 add_library(xcurses
     src/xcurses.cc
+    src/impl_unix.cc
+    src/impl_windows.cc
 )
 
 # Library Options
