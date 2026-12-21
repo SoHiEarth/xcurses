@@ -3,6 +3,7 @@
 #include "internal/impl_unix.h"
 #include "xcurses.h"
 #include <stdio.h>
+#include <sys/ioctl.h>
 #include <sys/select.h>
 #include <termios.h>
 #include <unistd.h>
@@ -82,6 +83,8 @@ void xcurses::internal::UnixBackend::keypad(void *win, bool bf) {
   // Not implemented for Unix backend
 }
 
+int xcurses::internal::UnixBackend::getch() { return terminal_getch(); }
+
 void xcurses::internal::UnixBackend::move(int y, int x) {
   printf("\033[%d;%dH", y + 1, x + 1);
 }
@@ -150,5 +153,17 @@ void xcurses::internal::UnixBackend::attroff(int attrs) {
   if (attrs & A_ITALIC) {
     printf("\033[3m");
   }
+}
+
+int xcurses::internal::UnixBackend::GetLines() const {
+  struct winsize w;
+  ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+  return w.ws_row;
+}
+
+int xcurses::internal::UnixBackend::GetCols() const {
+  struct winsize w;
+  ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+  return w.ws_col;
 }
 #endif
