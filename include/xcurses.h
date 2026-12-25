@@ -1,10 +1,11 @@
 #ifndef XCURSES_H
 #define XCURSES_H
 
-// WINDOW abstraction is not implemented.
-// Planned.
-namespace xcurses {
+#ifndef _WIN32
+#include "ncurses.h"
+#endif
 
+#ifdef _WIN32
 // Text attributes
 enum Style {
   A_NORMAL = 0,
@@ -69,7 +70,6 @@ void attroff(int attrs);
 
 void clear();
 void mvaddstr(int y, int x, const char *str);
-
-} // namespace xcurses
+#endif // _WIN32
 
 #endif // XCURSES_H
